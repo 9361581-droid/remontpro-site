@@ -27,6 +27,10 @@
     var DEMOLITION_MULTIPLIER = 1.10; // +10%
     var UPPER_RANGE_MULTIPLIER = 1.25; // +25%
 
+    // Адрес API берётся из config.js; фолбэк нужен, если конфиг не загрузился
+    var API_URL = window.REMONTPRO_API_URL || 'https://remont-9361581.msk1.amvera.tech';
+    var CONTACT_PHONE = window.REMONTPRO_CONTACT_PHONE || '+7 (926) 116-26-31';
+
     // ===================================
     // State
     // ===================================
@@ -246,8 +250,11 @@
         phoneInput.addEventListener('input', function (e) {
             var raw = e.target.value.replace(/\D/g, '');
 
-            // Убираем лишнюю 8 или 7 в начале
-            if (raw.length > 0 && (raw[0] === '8' || raw[0] === '7')) {
+            // Убираем код страны (7 или 8). Именно циклом, а не одним срезанием:
+            // focus проставляет префикс "+7 (", и при автозаполнении браузера
+            // к нему добавляется ещё один "+7". Одна итерация оставляла лишний
+            // разряд, и номер в заявке уезжал на одну цифру.
+            while (raw.length > 10 && (raw[0] === '8' || raw[0] === '7')) {
                 raw = raw.substring(1);
             }
 
@@ -286,13 +293,75 @@
                 return;
             }
 
-            var formData = collectFormData();
+            var submitBtn = quizForm.querySelector('button[type="submit"]');
+            setSubmitBusy(submitBtn, true);
+            setSubmitError('');
 
-            // Данные квиза для будущей интеграции с CRM
-            // formData и answers доступны в этом scope при необходимости
+            sendLead(collectFormData()).then(function () {
+                // Экран успеха показываем только после подтверждения от API
+                goToStep(totalQuestions + 2);
+            }).catch(function () {
+                setSubmitBusy(submitBtn, false);
+                setSubmitError(
+                    'Не удалось отправить заявку. Позвоните нам: ' + CONTACT_PHONE +
+                    ' - зафиксируем ваш расчёт вручную.'
+                );
+            });
+        });
+    }
 
-            // Переход к экрану успеха
-            goToStep(totalQuestions + 2);
+    // ===================================
+    // Lead Submission
+    // ===================================
+    function setSubmitBusy(btn, busy) {
+        if (!btn) {
+            return;
+        }
+        btn.disabled = busy;
+        btn.textContent = busy ? 'Отправляем...' : 'Получить точный расчёт';
+    }
+
+    function setSubmitError(text) {
+        var el = document.getElementById('quiz-submit-error');
+        if (el) {
+            el.textContent = text;
+        }
+    }
+
+    function buildLeadPayload(formData) {
+        return {
+            name: formData.name,
+            phone: formData.phone,
+            email: formData.email,
+            area: formData.quizAnswers.area || '',
+            service: formData.quizAnswers.repairType || '',
+            message: JSON.stringify({
+                quizAnswers: formData.quizAnswers,
+                calculatedPrice: formData.calculatedPrice,
+                submittedAt: formData.submittedAt
+            }),
+            source: 'quiz'
+        };
+    }
+
+    function sendLead(formData) {
+        if (typeof fetch !== 'function') {
+            return Promise.reject(new Error('fetch is not available'));
+        }
+
+        return fetch(API_URL + '/api/leads', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(buildLeadPayload(formData))
+        }).then(function (res) {
+            if (!res.ok) {
+                throw new Error('HTTP ' + res.status);
+            }
+            return res.json();
+        }).then(function (data) {
+            if (!data || !data.ok) {
+                throw new Error('API did not confirm the lead');
+            }
         });
     }
 

@@ -136,6 +136,11 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 
     // Reveal on scroll
+    // Класс .reveal проставляется из JS намеренно: styles.css скрывает такие
+    // элементы через opacity: 0. Если бы класс стоял в разметке, то без скрипта
+    // (или при его ошибке до этого места) контент остался бы невидимым навсегда.
+    // threshold 0 намеренно: при 0.15 частично показавшийся блок оставался
+    // с opacity: 0, и пользователь видел пустое место вместо контента.
     var revealObs = new IntersectionObserver(function(entries) {
         entries.forEach(function(entry) {
             if (entry.isIntersecting) {
@@ -143,25 +148,93 @@ document.addEventListener('DOMContentLoaded', function() {
                 revealObs.unobserve(entry.target);
             }
         });
-    }, { threshold: 0.15 });
-    document.querySelectorAll('.reveal').forEach(function(el) { revealObs.observe(el); });
+    }, { threshold: 0 });
+
+    var REVEAL_SELECTOR = [
+        '.section-head', '.stats-grid', '.segments-grid', '.problems-grid',
+        '.solutions-grid', '.projects-grid', '.gallery-grid', '.steps',
+        '.reviews-grid', '.cta-box'
+    ].join(', ');
+
+    document.querySelectorAll(REVEAL_SELECTOR).forEach(function(el) {
+        el.classList.add('reveal');
+        // Элементы уже в кадре помечаем в том же синхронном проходе,
+        // иначе пользователь увидел бы кадр с opacity: 0.
+        var rect = el.getBoundingClientRect();
+        if (rect.top < window.innerHeight && rect.bottom > 0) {
+            el.classList.add('revealed');
+        } else {
+            revealObs.observe(el);
+        }
+    });
 
     // CTA form
     var ctaForm = document.getElementById('ctaForm');
     if (ctaForm) {
+        var ctaMsg = document.getElementById('ctaFormMsg');
+        var ctaApiUrl = window.REMONTPRO_API_URL || 'https://remont-9361581.msk1.amvera.tech';
+        var ctaPhone = window.REMONTPRO_CONTACT_PHONE || '+7 (926) 116-26-31';
+
+        function setCtaMessage(text, isError) {
+            if (!ctaMsg) return;
+            ctaMsg.textContent = text;
+            ctaMsg.style.color = isError ? '#C0392B' : '#27AE60';
+            ctaMsg.style.display = text ? 'block' : 'none';
+        }
+
+        function ctaSendFailed(btn, originalText) {
+            btn.textContent = originalText;
+            btn.disabled = false;
+            setCtaMessage(
+                'Не удалось отправить заявку. Позвоните нам: ' + ctaPhone +
+                ' - пришлём смету вручную.',
+                true
+            );
+        }
+
         ctaForm.addEventListener('submit', function(e) {
             e.preventDefault();
-            var btn = this.querySelector('.btn');
-            var input = this.querySelector('input');
-            btn.textContent = 'Отправлено!';
+            var form = this;
+            var btn = form.querySelector('.btn');
+            var input = form.querySelector('input');
+            var email = (input.value || '').trim();
+
+            if (!email || !btn) return;
+
+            var originalText = btn.textContent;
+            btn.textContent = 'Отправка...';
             btn.disabled = true;
-            btn.style.opacity = '0.7';
-            input.value = '';
-            setTimeout(function() {
-                btn.textContent = 'Получить смету';
-                btn.disabled = false;
-                btn.style.opacity = '1';
-            }, 3000);
+            setCtaMessage('');
+
+            if (typeof fetch !== 'function') {
+                ctaSendFailed(btn, originalText);
+                return;
+            }
+
+            fetch(ctaApiUrl + '/api/leads', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email: email, source: 'cta-landing' })
+            })
+            .then(function(res) {
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                return res.json();
+            })
+            .then(function(data) {
+                if (!data || !data.ok) throw new Error('API did not confirm the lead');
+                input.value = '';
+                btn.textContent = 'Отправлено!';
+                btn.style.opacity = '0.7';
+                setCtaMessage('Готово. Пришлём смету на ' + email + ' в течение дня.', false);
+                setTimeout(function() {
+                    btn.textContent = originalText;
+                    btn.disabled = false;
+                    btn.style.opacity = '1';
+                }, 3000);
+            })
+            .catch(function() {
+                ctaSendFailed(btn, originalText);
+            });
         });
     }
 });

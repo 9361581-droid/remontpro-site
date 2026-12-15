@@ -82,20 +82,33 @@ project-3-after.jpg
 - Title страницы
 
 ### Изменить телефон
-Найдите в `index.html`:
-```html
-<a href="tel:+79991234567" class="phone">+7 (999) 123-45-67</a>
-```
-Замените номер на ваш. Также измените:
-- Все ссылки `tel:+79991234567`
-- WhatsApp ссылку: `https://wa.me/79991234567`
-- Telegram ссылку: `https://t.me/remontpro`
+Текущий номер: `+7 (926) 116-26-31`, ссылки вида `tel:+79261162631`.
+
+Номер встречается в четырёх местах, менять нужно все:
+- `config.js` - `window.REMONTPRO_CONTACT_PHONE` (подставляется в сообщение об ошибке отправки формы)
+- `index.html` - `.nav-phone` в хедере, блок «Контакты» в футере и WhatsApp `https://wa.me/79261162631`
+- `dashboard.html` - хедер и футер
+- `privacy.html` - раздел «Контакты»
+
+Также не забудьте Telegram: `https://t.me/remontpro`.
 
 ### Изменить цены
-Найдите секцию `<section id="pricing">` и измените:
-- Цифры в `price-amount`
-- Описание пакетов
-- Список включённых услуг
+Цены живут в нескольких местах и обязаны совпадать. Расхождение ловит e2e-тест
+«цены на лендинге совпадают с ценами в калькуляторе» - он берёт эталон из
+`quiz.html`, поэтому замолчать его правкой теста не получится.
+
+1. `business/products/pricing.md` - источник правды: Эконом 8 000, Стандарт 15 000, Премиум 25 000 ₽/м²
+2. `website/quiz.js` - константы `PRICE_PER_SQM` и `DESIGN_PRICE`, по ним считается смета
+3. `website/quiz.html` - подписи опций в вопросе «Какой тип ремонта вам нужен?»
+4. `website/index.html` - `<li>от N ₽/м²</li>` внутри `.segment-features`,
+   а также порог «от 8 000 ₽/м²» в `meta name="description"`
+
+Секции `<section id="pricing">` и класса `.price-amount` больше нет -
+их заменили карточки направлений `.segment-card`.
+
+### Изменить адрес API
+Только в `config.js`, переменная `window.REMONTPRO_API_URL`. Файл подключается
+в `index.html` и `quiz.html` раньше `script.js` и `quiz.js`.
 
 ### Изменить цвета
 Откройте `styles.css` и найдите секцию `:root`:
@@ -108,137 +121,82 @@ project-3-after.jpg
 ```
 Измените HEX-коды на ваши цвета.
 
-## 📱 Как опубликовать сайт в интернете
+## 📱 Как публикуется сайт
 
-### Вариант 1: Netlify (бесплатно, рекомендуется)
+Деплой автоматический, вручную загружать ничего не нужно.
 
-1. **Зарегистрируйтесь** на [netlify.com](https://www.netlify.com)
-2. **Подготовьте файлы:**
-   - Убедитесь, что все файлы в папке `website`
-   - Все фото на месте
-3. **Загрузите сайт:**
-   - Войдите в Netlify
-   - Перетащите папку `website` в область "Drag and drop"
-4. **Готово!** Netlify даст вам ссылку вида `https://your-site.netlify.app`
+**Цепочка:** push в ветку `master` репозитория `9361581-droid/QwenProject`
+→ GitHub Actions (`.github/workflows/deploy-site.yml`)
+→ содержимое `website/` публикуется в отдельный репозиторий
+`9361581-droid/remontpro-site`, ветка `main`
+→ сайт отдаёт GitHub Pages.
 
-**Плюсы:**
-- Бесплатно
-- HTTPS автоматически
-- Быстрая загрузка
-- 100 ГБ трафика в месяц
+Воркфлоу срабатывает только если в комите изменены файлы внутри `website/**`.
+Публикация идёт через `peaceiris/actions-gh-pages` с ключом `secrets.DEPLOY_KEY`.
 
-### Вариант 2: GitHub Pages (бесплатно)
+**Что не публикуется** (`exclude_assets` в воркфлоу): `node_modules`,
+`test-results`, `playwright-report`, `blob-report`, `e2e`, `tests`,
+`jest.config.js`, `package-lock.json`. Всё остальное из `website/` уезжает в прод,
+включая `config.js` - поэтому адрес API меняется в одном месте.
 
-1. **Создайте репозиторий** на [github.com](https://github.com)
-2. **Загрузите файлы:**
-   ```bash
-   cd website
-   git init
-   git add .
-   git commit -m "Initial commit"
-   git remote add origin https://github.com/YOUR_USERNAME/YOUR_REPO.git
-   git push -u origin main
-   ```
-3. **Включите GitHub Pages:**
-   - Settings → Pages
-   - Source: Deploy from a branch
-   - Branch: main
-   - Save
-4. **Готово!** Сайт будет доступен по адресу `https://YOUR_USERNAME.github.io/YOUR_REPO`
+**Порядок действий:**
+1. `npm test` и `npm run test:e2e` - оба набора должны быть зелёными.
+2. `git add` поимённо (правило 7 в корневом `QWEN.md`).
+3. `git push origin master` - деплой запустится сам.
+4. Статус - во вкладке Actions репозитория `QwenProject`.
 
-### Вариант 3: Свой домен + хостинг
+Netlify и Vercel не используются: Vercel недоступен из России, а Netlify
+был только черновым вариантом до настройки автоматизации.
 
-1. **Купите домен** (например, на [namecheap.com](https://www.namecheap.com) или [reg.ru](https://www.reg.ru))
-2. **Выберите хостинг:**
-   - **Timeweb** (от 150 ₽/мес)
-   - **Beget** (от 150 ₽/мес)
-   - **Reg.ru** (от 200 ₽/мес)
-3. **Загрузите файлы** через FTP или файловый менеджер хостинга
-4. **Привяжите домен** к хостингу (измените NS-записи)
+### Свой домен
+Настраивается в репозитории `remontpro-site`: Settings → Pages → Custom domain,
+плюс CNAME-запись у регистратора на `9361581-droid.github.io`.
 
-## 🔧 Как настроить форму заявки
+## 🔧 Как работает форма заявки
 
-Сейчас форма просто показывает alert "Спасибо за заявку!". Чтобы заявки приходили вам на почту или в CRM:
+Формы реально отправляют данные на собственный Flask API. Никакого alert «Спасибо»
+вместо отправки в коде больше нет.
 
-### Вариант 1: Formspree (бесплатно, просто)
+**Две точки сбора:**
+- `index.html` → `#ctaForm`: только email, `source: "cta-landing"`. Обработчик в `script.js`.
+- `quiz.html` → `#quiz-form`: имя, телефон, email, все 10 ответов квиза и рассчитанная
+  цена, `source: "quiz"`. Обработчик в `quiz.js`.
 
-1. **Зарегистрируйтесь** на [formspree.io](https://formspree.io)
-2. **Создайте форму** и получите URL (например, `https://formspree.io/f/xBbCcC`)
-3. **Измените код** в `index.html`:
-```html
-<form class="contact-form" id="contactForm" action="https://formspree.io/f/xBbCcC" method="POST">
+**Куда уходит:** `POST {REMONTPRO_API_URL}/api/leads`. Адрес задан в `config.js`,
+по умолчанию `https://remont-9361581.msk1.amvera.tech`.
+
+**Бэкенд:** `api/app.py` - Flask + SQLAlchemy + PostgreSQL на Amvera.
+Поля тела: `name`, `phone`, `email`, `area`, `service`, `message`, `source`.
+Достаточно телефона ИЛИ email - CTA-форма собирает только email.
+Ответ: `{"ok": true, "id": ...}`.
+
+**Поведение интерфейса:** экран «Спасибо» показывается только после подтверждения
+от API. Если запрос не прошёл, пользователь видит сообщение с номером
+`+7 (926) 116-26-31`, кнопка разблокируется, введённые данные не стираются.
+Заявка, которая не сохранилась, не должна выглядеть сохранённой.
+
+**Просмотр заявок:** `GET /api/leads?token=...`. Эндпоинт закрыт токеном из
+переменной окружения `LEADS_ADMIN_TOKEN`. Если переменная не задана, доступ
+запрещён всем (fail closed) - иначе телефоны и email клиентов читал бы любой,
+кто знает адрес. Токен сгенерируйте локально и впишите в панель Amvera;
+в репозиторий, в чат и в логи его писать нельзя:
+
 ```
-4. **Уберите JavaScript** обработку формы в `script.js` (или оставьте для валидации)
-
-**Плюсы:**
-- Бесплатно (до 50 заявок в месяц)
-- Заявки приходят на email
-- Не нужен серверный код
-
-### Вариант 2: Интеграция с CRM (amoCRM, Битрикс24)
-
-1. **Настройте вебхук** в CRM
-2. **Измените JavaScript** в `script.js`:
-```javascript
-contactForm.addEventListener('submit', async function(e) {
-    e.preventDefault();
-    
-    const formData = {
-        name: document.getElementById('name').value,
-        phone: document.getElementById('phone').value,
-        // ... другие поля
-    };
-    
-    // Отправка в CRM
-    const response = await fetch('YOUR_WEBHOOK_URL', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(formData)
-    });
-    
-    if (response.ok) {
-        alert('Спасибо за заявку!');
-        contactForm.reset();
-    } else {
-        alert('Произошла ошибка. Попробуйте ещё раз.');
-    }
-});
+python -c "import secrets; print(secrets.token_urlsafe(32))"
 ```
 
-### Вариант 3: Telegram-бот
+**Переменные окружения API:** `DATABASE_URL` (строка подключения PostgreSQL)
+и `LEADS_ADMIN_TOKEN`.
 
-1. **Создайте бота** через [@BotFather](https://t.me/BotFather)
-2. **Получите токен** бота и ID вашего чата
-3. **Добавьте код** отправки в Telegram в `script.js`:
-```javascript
-async function sendToTelegram(data) {
-    const token = 'YOUR_BOT_TOKEN';
-    const chatId = 'YOUR_CHAT_ID';
-    
-    const message = `
-🔨 Новая заявка с сайта!
+Проверки поведения форм: `npm test` (Jest, блок Lead Submission) и
+`npm run test:e2e` (блоки «CTA-форма сбора email» и «Quiz - форма заявки»).
 
-👤 Имя: ${data.name}
-📞 Телефон: ${data.phone}
-📐 Площадь: ${data.area} м²
-🔧 Тип ремонта: ${data.service}
-💬 Комментарий: ${data.message}
-    `;
-    
-    const url = `https://api.telegram.org/bot${token}/sendMessage`;
-    
-    await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-            chat_id: chatId,
-            text: message
-        })
-    });
-}
-```
+### Запасной вариант: Telegram-бот
+Если понадобится дублировать заявки в Telegram, добавьте отправку на бэкенде
+в `api/app.py` после успешного `db.session.commit()`. Токен бота - только в
+переменной окружения, не в коде. Фронтенд менять не нужно: он уже отправляет
+заявку в одну точку, и дублирование на стороне сервера не создаст второго
+источника правды.
 
 ## 📊 Как подключить аналитику
 
