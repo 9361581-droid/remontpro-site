@@ -163,7 +163,9 @@ Netlify и Vercel не используются: Vercel недоступен и�
   цена, `source: "quiz"`. Обработчик в `quiz.js`.
 
 **Куда уходит:** `POST {REMONTPRO_API_URL}/api/leads`. Адрес задан в `config.js`,
-по умолчанию `https://remont-9361581.msk1.amvera.tech`.
+по умолчанию `https://remont-api-9361581.msk1.amvera.tech` - это приложение
+`remont-api` на Amvera (gunicorn, порт 8000). Домен `remont-9361581.msk1.amvera.tech`
+принадлежит статическому сайту на nginx, маршрута `/api/leads` там нет.
 
 **Бэкенд:** `api/app.py` - Flask + SQLAlchemy + PostgreSQL на Amvera.
 Поля тела: `name`, `phone`, `email`, `area`, `service`, `message`, `source`.

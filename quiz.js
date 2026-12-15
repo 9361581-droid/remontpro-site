@@ -28,7 +28,7 @@
     var UPPER_RANGE_MULTIPLIER = 1.25; // +25%
 
     // Адрес API берётся из config.js; фолбэк нужен, если конфиг не загрузился
-    var API_URL = window.REMONTPRO_API_URL || 'https://remont-9361581.msk1.amvera.tech';
+    var API_URL = window.REMONTPRO_API_URL || 'https://remont-api-9361581.msk1.amvera.tech';
     var CONTACT_PHONE = window.REMONTPRO_CONTACT_PHONE || '+7 (926) 116-26-31';
 
     // ===================================

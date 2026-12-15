@@ -172,7 +172,7 @@ document.addEventListener('DOMContentLoaded', function() {
     var ctaForm = document.getElementById('ctaForm');
     if (ctaForm) {
         var ctaMsg = document.getElementById('ctaFormMsg');
-        var ctaApiUrl = window.REMONTPRO_API_URL || 'https://remont-9361581.msk1.amvera.tech';
+        var ctaApiUrl = window.REMONTPRO_API_URL || 'https://remont-api-9361581.msk1.amvera.tech';
         var ctaPhone = window.REMONTPRO_CONTACT_PHONE || '+7 (926) 116-26-31';
 
         function setCtaMessage(text, isError) {
